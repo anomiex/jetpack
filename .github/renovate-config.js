@@ -37,7 +37,7 @@ module.exports = {
 	gitAuthor: 'Renovate Bot (self-hosted) <bot@renovateapp.com>',
 	exitCodeForErrors: true,
 	platform: 'github',
-	repositories: [ 'Automattic/jetpack' ],
+	repositories: [ 'anomiex/jetpack' ],
 	osvVulnerabilityAlerts: fs.readFileSync( '/tmp/.do-osv', 'utf8' ) !== 'false',
 
 	// Extra code to run before creating a commit.
