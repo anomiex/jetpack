@@ -57,59 +57,60 @@ echo '::group::Creating zip file'
 zip -Xr9 coverage-data.zip coverage-data/
 echo '::endgroup::'
 
-echo '::group::Uploading zip file'
-# Because we don't know how big the zip is going to wind up being and have to upload via HTTP,
-# we created a simple chunked-upload protocol. This sends one command.
-#
-# $1 - Query parameters.
-# $2 - Chunk filename, if any.
-# $SECRET - Shared secret.
-#
-# Output:
-# JSON - JSON response. Also printed.
-function do_req {
-	local args=(
-		--header "Shared-Secret: $SECRET"
-		--url "https://jetpackcodecoverage.atomicsites.blog/upload-coverage-data.php?$1"
-	)
-	if [[ -n "$2" ]]; then
-		args+=( --form "chunk=@$2" )
-	fi
-
-	echo "=> $1"
-	if JSON=$( curl "${args[@]}" ) && jq -e '.ok == true' <<<"$JSON" &>/dev/null; then
-		jq . <<<"$JSON"
-		return 0
-	fi
-	echo "::error::Upload failed: ${JSON/$'\n'/%0A}"
-	return 1
-}
-
-SZ=$( stat -c %s coverage-data.zip )
-SHA=$( sha256sum coverage-data.zip )
-ID=$( jq --arg V "$PR_ID" -nr '$V | @uri' )
-COMMIT=$( jq --arg V "$GITHUB_SHA" -nr '$V | @uri' )
-do_req "op=begin&id=$ID&commit=$COMMIT&len=$SZ&sha=${SHA%% *}"
-TOKEN=$( jq -r '.token | @uri' <<<"$JSON" )
-CSZ=$( jq -r .chunkSize <<<"$JSON" )
-
-# Abort upload on exit
-function onexit {
-	if [[ -n "$TOKEN" ]]; then
-		do_req "op=abort&token=$TOKEN" || true
-		TOKEN=
-	fi
-}
-trap onexit exit
-
-for (( O=0; O < SZ; O+=CSZ )); do
-	dd if=coverage-data.zip of=chunk bs=32K skip="${O}B" count="${CSZ}B"
-	do_req "op=chunk&token=$TOKEN" chunk
-done
-
-do_req "op=finish&token=$TOKEN"
-TOKEN=
-echo '::endgroup::'
+#XXX echo '::group::Uploading zip file'
+#XXX # Because we don't know how big the zip is going to wind up being and have to upload via HTTP,
+#XXX # we created a simple chunked-upload protocol. This sends one command.
+#XXX #
+#XXX # $1 - Query parameters.
+#XXX # $2 - Chunk filename, if any.
+#XXX # $SECRET - Shared secret.
+#XXX #
+#XXX # Output:
+#XXX # JSON - JSON response. Also printed.
+#XXX function do_req {
+#XXX 	local args=(
+#XXX 		--header "Shared-Secret: $SECRET"
+#XXX 		--url "https://jetpackcodecoverage.atomicsites.blog/upload-coverage-data.php?$1"
+#XXX 	)
+#XXX 	if [[ -n "$2" ]]; then
+#XXX 		args+=( --form "chunk=@$2" )
+#XXX 	fi
+#XXX 
+#XXX 	echo "=> $1"
+#XXX 	if JSON=$( curl "${args[@]}" ) && jq -e '.ok == true' <<<"$JSON" &>/dev/null; then
+#XXX 		jq . <<<"$JSON"
+#XXX 		return 0
+#XXX 	fi
+#XXX 	echo "::error::Upload failed: ${JSON/$'\n'/%0A}"
+#XXX 	return 1
+#XXX }
+#XXX 
+#XXX SZ=$( stat -c %s coverage-data.zip )
+#XXX SHA=$( sha256sum coverage-data.zip )
+#XXX ID=$( jq --arg V "$PR_ID" -nr '$V | @uri' )
+#XXX COMMIT=$( jq --arg V "$GITHUB_SHA" -nr '$V | @uri' )
+#XXX do_req "op=begin&id=$ID&commit=$COMMIT&len=$SZ&sha=${SHA%% *}"
+#XXX TOKEN=$( jq -r '.token | @uri' <<<"$JSON" )
+#XXX CSZ=$( jq -r .chunkSize <<<"$JSON" )
+#XXX 
+#XXX # Abort upload on exit
+#XXX function onexit {
+#XXX 	if [[ -n "$TOKEN" ]]; then
+#XXX 		do_req "op=abort&token=$TOKEN" || true
+#XXX 		TOKEN=
+#XXX 	fi
+#XXX }
+#XXX trap onexit exit
+#XXX 
+#XXX for (( O=0; O < SZ; O+=CSZ )); do
+#XXX 	dd if=coverage-data.zip of=chunk bs=32K skip="${O}B" count="${CSZ}B"
+#XXX 	do_req "op=chunk&token=$TOKEN" chunk
+#XXX done
+#XXX 
+#XXX do_req "op=finish&token=$TOKEN"
+#XXX TOKEN=
+#XXX echo '::endgroup::'
+JSON='{"ok":true,"covinfo":{"state":"error","description":"No covinfo received from server","msg":"This is a test.","footer":""}}'
 
 if [[ "$PR_ID" != "trunk" ]]; then
 	# A failure may be stale from an earlier run attempt, since matrix outputs ignore empty values.

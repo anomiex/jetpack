@@ -75,7 +75,7 @@ $default_matrix_vars = array(
 
 // There's little point in running coverage in CI on a fork. The reporting depends on our server
 // that only handles Automattic/jetpack PRs.
-$run_coverage = getenv( 'GITHUB_REPOSITORY' ) === 'Automattic/jetpack';
+$run_coverage = getenv( 'GITHUB_REPOSITORY' ) === 'anomiex/jetpack';
 
 // Matrix definitions. Each will be combined with `$default_matrix_vars` later in processing.
 // Entries in `$to_split` are split into several jobs first, see "Split jobs" below.
